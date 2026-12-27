@@ -6,6 +6,10 @@ This project follows the spirit of [Keep a Changelog](https://keepachangelog.com
 
 ## [Unreleased]
 
+### Fixed
+
+- `extractUrls` stops at the first unmatched `)` in Markdown links while keeping balanced parentheses inside URLs and continuing to extract any URL that follows.
+
 ### Changed
 
 - The source is split into modules by category. The exported functions and types, and their behavior, are unchanged. With `require`, the exports are now read-only, as they already were with `import`, so a test spy cannot replace them on the module object.

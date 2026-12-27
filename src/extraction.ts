@@ -34,25 +34,30 @@ const trimTrailingUrlPunctuation = (url: string) => {
   return url.slice(0, end);
 };
 
-const splitMarkdownLinkUrls = (raw: string): string[] => {
-  const parts: string[] = [];
-  let start = 0;
-  let searchFrom = 0;
-
-  while (true) {
-    const sep = raw.indexOf("](", searchFrom);
-    if (sep === -1) break;
-    if (raw.startsWith("http://", sep + 2) || raw.startsWith("https://", sep + 2)) {
-      parts.push(raw.slice(start, sep));
-      start = sep + 2;
-      searchFrom = start;
-    } else {
-      searchFrom = sep + 2;
+const findUnmatchedCloseParen = (text: string, start: number, end: number): number => {
+  let depth = 0;
+  for (let i = start; i < end; i++) {
+    const ch = text[i];
+    if (ch === "(") depth++;
+    else if (ch === ")") {
+      if (depth === 0) return i;
+      depth--;
     }
   }
+  return -1;
+};
 
-  parts.push(raw.slice(start));
-  return parts;
+const findNextMarkdownLinkUrl = (text: string, limit: number): number => {
+  let searchFrom = 0;
+  while (searchFrom < limit) {
+    const sep = text.indexOf("](", searchFrom);
+    if (sep === -1 || sep >= limit) return -1;
+    if (text.startsWith("http://", sep + 2) || text.startsWith("https://", sep + 2)) {
+      return sep;
+    }
+    searchFrom = sep + 2;
+  }
+  return -1;
 };
 
 /**
@@ -62,8 +67,37 @@ const splitMarkdownLinkUrls = (raw: string): string[] => {
  * @returns {string[]} A list of URLs.
  */
 export const extractUrls = (str: string) => {
-  const urls = str.match(/https?:\/\/[^\s<>"']+/g) || [];
-  return urls.flatMap(splitMarkdownLinkUrls).map(trimTrailingUrlPunctuation);
+  const urls: string[] = [];
+  const pattern = /https?:\/\/[^\s<>"']+/g;
+  let match: RegExpExecArray | null;
+  while ((match = pattern.exec(str)) !== null) {
+    const raw = match[0];
+    const startsAfterMarkdownOpen =
+      match.index >= 2 && str[match.index - 2] === "]" && str[match.index - 1] === "(";
+
+    let end = raw.length;
+    let resumeAt = -1;
+
+    if (startsAfterMarkdownOpen) {
+      const close = findUnmatchedCloseParen(raw, 0, raw.length);
+      if (close !== -1) {
+        end = close;
+        resumeAt = match.index + close + 1;
+      }
+    }
+
+    const nextLink = findNextMarkdownLinkUrl(raw, end);
+    if (nextLink !== -1) {
+      end = nextLink;
+      resumeAt = match.index + nextLink + 2;
+    }
+
+    urls.push(trimTrailingUrlPunctuation(raw.slice(0, end)));
+    if (resumeAt !== -1) {
+      pattern.lastIndex = resumeAt;
+    }
+  }
+  return urls;
 };
 
 /**
