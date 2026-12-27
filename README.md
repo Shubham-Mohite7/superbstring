@@ -259,7 +259,7 @@ sentenceCount("One. Two! Three?"); // 3
 | `normalizeWhitespace(str)` | Collapse repeated whitespace into single spaces and trim. |
 | `normalizeLineEndings(str, newline?)` | Convert CRLF, CR, and LF to `"\n"` or `"\r\n"`. |
 | `normalizeUnicode(str, form?)` | Normalize Unicode with native `String.prototype.normalize`. |
-| `removeExtraSpaces(str)` | Collapse whitespace, trim, and remove spaces before `.`, `,`, `!`, `?`, `;`, and `:`. |
+| `removeExtraSpaces(str)` | Collapse whitespace, trim, and remove spaces before `.`, `,`, `!`, `?`, `;`, and `:`. Preserve a space before a period directly followed by a letter or digit (e.g. `.NET` or `.5`). |
 | `removeAllSpaces(str)` | Remove all whitespace. |
 | `removeAllSymbols(str)` | Keep alphanumeric characters and spaces. |
 | `removeDuplicateLines(str)` | Remove repeated non-blank lines while keeping first occurrences. Blank lines are preserved instead of deduplicated, and extra blank lines left behind by removed duplicates are dropped. |
