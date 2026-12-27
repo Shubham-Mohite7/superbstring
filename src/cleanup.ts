@@ -10,7 +10,7 @@ export const removeExtraSpaces = (str: string) => {
   const extraSpaceFreeStr = str
     .replace(/\s+/g, " ")
     .trim()
-    .replace(/ +([.,!?;:])/g, "$1");
+    .replace(/ ([.,!?;:])/g, "$1");
   return extraSpaceFreeStr;
 };
 
