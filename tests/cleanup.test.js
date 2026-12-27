@@ -153,6 +153,21 @@ test("stripHtml separates block elements and drops script/style content", () => 
   assert.equal(superbString.stripHtml("2 < 3 and <!DOCTYPE unclosed"), "2 < 3 and <!DOCTYPE unclosed");
 });
 
+test("stripHtml separates page titles, legends, and other blocks from adjacent text", () => {
+  assert.equal(
+    superbString.stripHtml("<title>Pricing</title><body>Plans start here</body>"),
+    "Pricing\nPlans start here"
+  );
+  assert.equal(
+    superbString.stripHtml("<legend>Address</legend><label>Street</label>"),
+    "Address\nStreet"
+  );
+  for (const tag of ["caption", "dialog", "hgroup", "menu", "optgroup"]) {
+    assert.equal(superbString.stripHtml(`A<${tag}>B</${tag}>C`), "A\nB\nC", tag);
+  }
+  assert.equal(superbString.stripHtml("A<span>B</span>C"), "ABC");
+});
+
 test("stripHtml handles apostrophes in unquoted attribute values", () => {
   assert.equal(superbString.stripHtml("<img alt=Bob's>Hi <b>there</b>"), "Hi there");
   assert.equal(superbString.stripHtml("<a title=it's>text</a>"), "text");

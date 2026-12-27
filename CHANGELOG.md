@@ -13,6 +13,7 @@ This project follows the spirit of [Keep a Changelog](https://keepachangelog.com
 ### Fixed
 
 - `removeExtraSpaces` preserves a space before a period directly followed by a letter or digit.
+- `stripHtml` now separates text around `<title>`, `<legend>`, `<caption>`, `<dialog>`, `<hgroup>`, `<menu>`, and `<optgroup>` with a newline.
 
 ## [2.7.5]
 
