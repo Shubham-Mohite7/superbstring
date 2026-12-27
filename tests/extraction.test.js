@@ -41,6 +41,14 @@ test("extractUrls returns http and https URLs without trailing punctuation", () 
     "https://a.com",
     "https://b.com",
   ]);
+  assert.deepEqual(superbString.extractUrls("[a](https://a.com),https://b.com/x"), [
+    "https://a.com",
+    "https://b.com/x",
+  ]);
+  assert.deepEqual(
+    superbString.extractUrls("[a](https://a.com)|https://b.com/x|[c](https://c.com)"),
+    ["https://a.com", "https://b.com/x|[c", "https://c.com"]
+  );
   assert.deepEqual(superbString.extractUrls("See [the docs](https://a.com/x)for details"), [
     "https://a.com/x",
   ]);

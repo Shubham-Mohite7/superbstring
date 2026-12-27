@@ -47,37 +47,17 @@ const findUnmatchedCloseParen = (text: string, start: number, end: number): numb
   return -1;
 };
 
-const splitMarkdownLinkUrls = (raw: string, startsAfterMarkdownOpen: boolean): string[] => {
-  const parts: string[] = [];
-  let start = 0;
+const findNextMarkdownLinkUrl = (text: string, limit: number): number => {
   let searchFrom = 0;
-  let inMarkdownLink = startsAfterMarkdownOpen;
-
-  while (true) {
-    const sep = raw.indexOf("](", searchFrom);
-    if (sep === -1) break;
-    if (raw.startsWith("http://", sep + 2) || raw.startsWith("https://", sep + 2)) {
-      let end = sep;
-      if (inMarkdownLink) {
-        const close = findUnmatchedCloseParen(raw, start, sep);
-        if (close !== -1) end = close;
-      }
-      parts.push(raw.slice(start, end));
-      start = sep + 2;
-      searchFrom = start;
-      inMarkdownLink = true;
-    } else {
-      searchFrom = sep + 2;
+  while (searchFrom < limit) {
+    const sep = text.indexOf("](", searchFrom);
+    if (sep === -1 || sep >= limit) return -1;
+    if (text.startsWith("http://", sep + 2) || text.startsWith("https://", sep + 2)) {
+      return sep;
     }
+    searchFrom = sep + 2;
   }
-
-  let end = raw.length;
-  if (inMarkdownLink) {
-    const close = findUnmatchedCloseParen(raw, start, raw.length);
-    if (close !== -1) end = close;
-  }
-  parts.push(raw.slice(start, end));
-  return parts;
+  return -1;
 };
 
 /**
@@ -91,10 +71,30 @@ export const extractUrls = (str: string) => {
   const pattern = /https?:\/\/[^\s<>"']+/g;
   let match: RegExpExecArray | null;
   while ((match = pattern.exec(str)) !== null) {
+    const raw = match[0];
     const startsAfterMarkdownOpen =
       match.index >= 2 && str[match.index - 2] === "]" && str[match.index - 1] === "(";
-    for (const part of splitMarkdownLinkUrls(match[0], startsAfterMarkdownOpen)) {
-      urls.push(trimTrailingUrlPunctuation(part));
+
+    let end = raw.length;
+    let resumeAt = -1;
+
+    if (startsAfterMarkdownOpen) {
+      const close = findUnmatchedCloseParen(raw, 0, raw.length);
+      if (close !== -1) {
+        end = close;
+        resumeAt = match.index + close + 1;
+      }
+    }
+
+    const nextLink = findNextMarkdownLinkUrl(raw, end);
+    if (nextLink !== -1) {
+      end = nextLink;
+      resumeAt = match.index + nextLink + 2;
+    }
+
+    urls.push(trimTrailingUrlPunctuation(raw.slice(0, end)));
+    if (resumeAt !== -1) {
+      pattern.lastIndex = resumeAt;
     }
   }
   return urls;
