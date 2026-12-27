@@ -34,24 +34,49 @@ const trimTrailingUrlPunctuation = (url: string) => {
   return url.slice(0, end);
 };
 
-const splitMarkdownLinkUrls = (raw: string): string[] => {
+const findUnmatchedCloseParen = (text: string, start: number, end: number): number => {
+  let depth = 0;
+  for (let i = start; i < end; i++) {
+    const ch = text[i];
+    if (ch === "(") depth++;
+    else if (ch === ")") {
+      if (depth === 0) return i;
+      depth--;
+    }
+  }
+  return -1;
+};
+
+const splitMarkdownLinkUrls = (raw: string, startsAfterMarkdownOpen: boolean): string[] => {
   const parts: string[] = [];
   let start = 0;
   let searchFrom = 0;
+  let inMarkdownLink = startsAfterMarkdownOpen;
 
   while (true) {
     const sep = raw.indexOf("](", searchFrom);
     if (sep === -1) break;
     if (raw.startsWith("http://", sep + 2) || raw.startsWith("https://", sep + 2)) {
-      parts.push(raw.slice(start, sep));
+      let end = sep;
+      if (inMarkdownLink) {
+        const close = findUnmatchedCloseParen(raw, start, sep);
+        if (close !== -1) end = close;
+      }
+      parts.push(raw.slice(start, end));
       start = sep + 2;
       searchFrom = start;
+      inMarkdownLink = true;
     } else {
       searchFrom = sep + 2;
     }
   }
 
-  parts.push(raw.slice(start));
+  let end = raw.length;
+  if (inMarkdownLink) {
+    const close = findUnmatchedCloseParen(raw, start, raw.length);
+    if (close !== -1) end = close;
+  }
+  parts.push(raw.slice(start, end));
   return parts;
 };
 
@@ -62,8 +87,17 @@ const splitMarkdownLinkUrls = (raw: string): string[] => {
  * @returns {string[]} A list of URLs.
  */
 export const extractUrls = (str: string) => {
-  const urls = str.match(/https?:\/\/[^\s<>"']+/g) || [];
-  return urls.flatMap(splitMarkdownLinkUrls).map(trimTrailingUrlPunctuation);
+  const urls: string[] = [];
+  const pattern = /https?:\/\/[^\s<>"']+/g;
+  let match: RegExpExecArray | null;
+  while ((match = pattern.exec(str)) !== null) {
+    const startsAfterMarkdownOpen =
+      match.index >= 2 && str[match.index - 2] === "]" && str[match.index - 1] === "(";
+    for (const part of splitMarkdownLinkUrls(match[0], startsAfterMarkdownOpen)) {
+      urls.push(trimTrailingUrlPunctuation(part));
+    }
+  }
+  return urls;
 };
 
 /**
