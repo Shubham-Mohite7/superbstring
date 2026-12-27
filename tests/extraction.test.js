@@ -1,0 +1,113 @@
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const test = require("node:test");
+
+const superbString = require("../dist/index.js");
+
+test("extractText keeps letters and spaces only", () => {
+  assert.equal(superbString.extractText("3.14 is a pi number."), " is a pi number");
+  assert.equal(superbString.extractText("abc/123_$"), "abc");
+  assert.equal(superbString.extractText(""), "");
+});
+
+test("extractNumber keeps digits and spaces only", () => {
+  assert.equal(superbString.extractNumber("4 apples, 3 oranges, 1 banana, 2 pears"), "4  3  1  2 ");
+  assert.equal(superbString.extractNumber("abc/123_$"), "123");
+  assert.equal(superbString.extractNumber(""), "");
+});
+
+test("extractUrls returns http and https URLs without trailing punctuation", () => {
+  assert.deepEqual(superbString.extractUrls("See https://example.com, then http://a.test/path?q=1."), [
+    "https://example.com",
+    "http://a.test/path?q=1",
+  ]);
+  assert.deepEqual(superbString.extractUrls("(see https://en.wikipedia.org/wiki/Foo_(bar))"), [
+    "https://en.wikipedia.org/wiki/Foo_(bar)",
+  ]);
+  assert.deepEqual(superbString.extractUrls("(Go to https://example.com.)"), ["https://example.com"]);
+  assert.deepEqual(superbString.extractUrls("`https://a.com`"), ["https://a.com"]);
+  assert.deepEqual(superbString.extractUrls("[https://a.com](https://a.com)"), [
+    "https://a.com",
+    "https://a.com",
+  ]);
+  assert.deepEqual(superbString.extractUrls("[https://a.com]"), ["https://a.com"]);
+  assert.deepEqual(superbString.extractUrls("**https://a.com**"), ["https://a.com"]);
+  assert.deepEqual(superbString.extractUrls("https://a.com/?q[]=1 http://[::1]:3000/x"), [
+    "https://a.com/?q[]=1",
+    "http://[::1]:3000/x",
+  ]);
+  assert.deepEqual(superbString.extractUrls("no url"), []);
+});
+
+test("extractUrls stays fast on long runs of punctuation and closing parentheses", () => {
+  const dotInput = "http://a" + ".".repeat(40000) + "x";
+  const parenInput = "http://a" + ")".repeat(40000) + "x";
+  const bracketInput = "http://a" + "]".repeat(40000) + "x";
+  const starInput = "http://a" + "*".repeat(40000) + "x";
+  const trailingDotInput = "https://example.com" + ".".repeat(40000);
+  const trailingParenInput = "https://example.com" + ")".repeat(40000);
+  const trailingBracketInput = "https://example.com" + "]".repeat(40000);
+  const trailingStarInput = "https://example.com" + "*".repeat(40000);
+
+  for (const [input, expected] of [
+    [dotInput, [dotInput]],
+    [parenInput, [parenInput]],
+    [bracketInput, [bracketInput]],
+    [starInput, [starInput]],
+    [trailingDotInput, ["https://example.com"]],
+    [trailingParenInput, ["https://example.com"]],
+    [trailingBracketInput, ["https://example.com"]],
+    [trailingStarInput, ["https://example.com"]],
+  ]) {
+    const startedAt = Date.now();
+    assert.deepEqual(superbString.extractUrls(input), expected);
+    const elapsed = Date.now() - startedAt;
+    assert.ok(elapsed < 1000, `extractUrls took ${elapsed} ms`);
+  }
+});
+
+test("extractEmails returns valid email-looking addresses", () => {
+  assert.deepEqual(superbString.extractEmails("no email here"), []);
+  assert.deepEqual(superbString.extractEmails("Email one@example.com"), ["one@example.com"]);
+  assert.deepEqual(superbString.extractEmails("Mail a+b@example.co.uk and user@test.io."), [
+    "a+b@example.co.uk",
+    "user@test.io",
+  ]);
+  assert.deepEqual(superbString.extractEmails("Copy one@example.com and one@example.com"), [
+    "one@example.com",
+    "one@example.com",
+  ]);
+  assert.deepEqual(superbString.extractEmails("bad @example and a@b and user@example"), []);
+});
+
+test("extractEmails declaration exposes a string array return type", () => {
+  const declarations = fs.readFileSync(
+    path.join(__dirname, "..", "dist", "src", "extraction.d.ts"),
+    "utf8"
+  );
+
+  assert.match(
+    declarations,
+    /export declare const extractEmails: \(str: string\) => string\[\];/
+  );
+});
+
+test("extractCodeBlocks returns fenced markdown code blocks", () => {
+  assert.deepEqual(
+    superbString.extractCodeBlocks("```js\nconsole.log(1);\n```\ntext\n```\nraw\n```"),
+    [
+      { language: "js", code: "console.log(1);" },
+      { language: "", code: "raw" },
+    ]
+  );
+  assert.deepEqual(
+    superbString.extractCodeBlocks('```js\nconst f = "```";\nconst y = 1;\n```'),
+    [{ language: "js", code: 'const f = "```";\nconst y = 1;' }]
+  );
+  assert.deepEqual(
+    superbString.extractCodeBlocks("````md\n```js\nx\n```\n````"),
+    [{ language: "md", code: "```js\nx\n```" }]
+  );
+  assert.deepEqual(superbString.extractCodeBlocks("no blocks"), []);
+});

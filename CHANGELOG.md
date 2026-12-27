@@ -6,6 +6,10 @@ This project follows the spirit of [Keep a Changelog](https://keepachangelog.com
 
 ## [Unreleased]
 
+### Changed
+
+- The source is split into modules by category. The exported functions and types, and their behavior, are unchanged. With `require`, the exports are now read-only, as they already were with `import`, so a test spy cannot replace them on the module object.
+
 ## [2.7.5]
 
 ### Fixed
