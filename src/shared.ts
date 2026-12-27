@@ -54,9 +54,21 @@ export const scanCodeBlockFences = (str: string): ScannedCodeBlock[] => {
         const trailingSpaces = closeMatch[0].length - closeMatch[1].length - (closeMatch[0].startsWith("`") ? 0 : 1);
         const closeTicksEnd = lineEnd - trailingSpaces;
         const closeTicksStart = closeTicksEnd - closeMatch[1].length;
+        // A mid-line fence can have prose before it. Only whitespace-only
+        // prefixes count as indentation, and the closing prefix is not code.
+        const openLineStart = str.lastIndexOf("\n", openFence.start) + 1;
+        const prefix = str.slice(openLineStart, openFence.start);
+        const indent = /^[ \t]*$/.test(prefix) ? prefix.length : 0;
+        const contentEnd = /^[ \t]*$/.test(str.slice(lineStart, closeTicksStart))
+          ? lineStart
+          : closeTicksStart;
+        let code = str.slice(openFence.contentStart, contentEnd).replace(/^\r?\n|\r?\n$/g, "");
+        if (indent) {
+          code = code.replace(/^[ \t]+/gm, (spaces) => spaces.slice(indent));
+        }
         blocks.push({
           language: openFence.language,
-          code: str.slice(openFence.contentStart, closeTicksStart).replace(/^\r?\n|\r?\n$/g, ""),
+          code,
           start: openFence.start,
           end: closeTicksEnd,
         });

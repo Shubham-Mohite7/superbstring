@@ -111,3 +111,30 @@ test("extractCodeBlocks returns fenced markdown code blocks", () => {
   );
   assert.deepEqual(superbString.extractCodeBlocks("no blocks"), []);
 });
+
+test("extractCodeBlocks removes list indentation but preserves deeper indentation", () => {
+  const markdown = "1. Install:\n\n   ```bash\n   npm install\n     --save-dev\n   ```";
+  assert.deepEqual(superbString.extractCodeBlocks(markdown), [
+    { language: "bash", code: "npm install\n  --save-dev" },
+  ]);
+  assert.equal(superbString.removeCodeBlocks(markdown), "1. Install:");
+});
+
+test("extractCodeBlocks handles partial indentation, blank lines and CRLF", () => {
+  const markdown = "  ```js\r\n one\r\n\r\n    two\r\nthree\r\n    ```\r\n";
+  assert.deepEqual(superbString.extractCodeBlocks(markdown), [
+    { language: "js", code: "one\r\n\r\n  two\r\nthree" },
+  ]);
+  assert.deepEqual(superbString.extractCodeBlocks("\t```\n\t\ttext\n\t```"), [
+    { language: "", code: "\ttext" },
+  ]);
+});
+
+test("extractCodeBlocks preserves code indentation under an unindented fence", () => {
+  assert.deepEqual(superbString.extractCodeBlocks("```\n  text\n  ```"), [
+    { language: "", code: "  text" },
+  ]);
+  assert.deepEqual(superbString.extractCodeBlocks("Example: ```\n  text\nend```"), [
+    { language: "", code: "  text\nend" },
+  ]);
+});
