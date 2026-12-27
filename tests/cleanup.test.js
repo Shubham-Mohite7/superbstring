@@ -22,6 +22,20 @@ test("removeExtraSpaces preserves spaces before non-punctuation symbols and Unic
   assert.equal(superbString.removeExtraSpaces("Wait . What ? Yes ! No ; maybe : okay"), "Wait. What? Yes! No; maybe: okay");
 });
 
+test("removeExtraSpaces preserves periods followed directly by letters or digits", () => {
+  for (const input of [
+    "Works with .NET and .env files",
+    "about .5 percent",
+    "accent .é, CJK .中, astral .𐐀, digit .٣",
+  ]) {
+    assert.equal(superbString.removeExtraSpaces(input), input);
+  }
+  assert.equal(superbString.removeExtraSpaces(" .NET\t .5\n .env "), ".NET .5 .env");
+  assert.equal(superbString.removeExtraSpaces("Hello , world ."), "Hello, world.");
+  assert.equal(superbString.removeExtraSpaces("Punctuation . ? ! ; : ,"), "Punctuation.?!;:,");
+  assert.equal(superbString.removeExtraSpaces("a .🙂 b"), "a.🙂 b");
+});
+
 test("removeAllSymbols keeps alphanumeric characters and spaces only", () => {
   assert.equal(superbString.removeAllSymbols("Hello, World!"), "Hello World");
   assert.equal(superbString.removeAllSymbols("abc/123_$"), "abc123");

@@ -10,6 +10,10 @@ This project follows the spirit of [Keep a Changelog](https://keepachangelog.com
 
 - The source is split into modules by category. The exported functions and types, and their behavior, are unchanged. With `require`, the exports are now read-only, as they already were with `import`, so a test spy cannot replace them on the module object.
 
+### Fixed
+
+- `removeExtraSpaces` preserves a space before a period directly followed by a letter or digit.
+
 ## [2.7.5]
 
 ### Fixed
