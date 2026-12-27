@@ -9,8 +9,8 @@ import { scanCodeBlockFences } from "./shared.js";
 export const removeExtraSpaces = (str: string) => {
   const extraSpaceFreeStr = str
     .replace(/\s+/g, " ")
-    .replace(/^\s+|\s+$/g, "")
-    .replace(/ ([.,!?;:])/g, "$1");
+    .trim()
+    .replace(/ +([.,!?;:])/g, "$1");
   return extraSpaceFreeStr;
 };
 
