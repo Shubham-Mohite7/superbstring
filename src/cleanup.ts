@@ -122,11 +122,11 @@ export const normalizeLineEndings = (
 };
 
 const blockTags = new Set([
-  "address", "article", "aside", "blockquote", "br", "dd", "details", "div",
-  "dl", "dt", "fieldset", "figcaption", "figure", "footer", "form", "h1", "h2",
-  "h3", "h4", "h5", "h6", "header", "hr", "li", "main", "nav", "ol", "option",
-  "p", "pre", "section", "summary", "table", "tbody", "tfoot", "thead", "tr",
-  "ul",
+  "address", "article", "aside", "blockquote", "br", "caption", "dd", "details",
+  "dialog", "div", "dl", "dt", "fieldset", "figcaption", "figure", "footer",
+  "form", "h1", "h2", "h3", "h4", "h5", "h6", "header", "hgroup", "hr",
+  "legend", "li", "main", "menu", "nav", "ol", "optgroup", "option", "p", "pre",
+  "section", "summary", "table", "tbody", "tfoot", "thead", "title", "tr", "ul",
 ]);
 
 const cellTags = new Set(["td", "th"]);
