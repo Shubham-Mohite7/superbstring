@@ -14,6 +14,7 @@ This project follows the spirit of [Keep a Changelog](https://keepachangelog.com
 
 - `removeExtraSpaces` preserves a space before a period directly followed by a letter or digit.
 - `extractCodeBlocks` removes the surrounding list indentation from fenced code and preserves deeper indentation. Spaces before a closing fence no longer appear as an extra line.
+- `stripHtml` now separates text around `<title>`, `<legend>`, `<caption>`, `<dialog>`, `<hgroup>`, `<menu>`, and `<optgroup>` with a newline.
 
 ## [2.7.5]
 
