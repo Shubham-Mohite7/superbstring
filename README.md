@@ -277,7 +277,7 @@ sentenceCount("One. Two! Three?"); // 3
 | `chunkText(str, { maxLength, overlap?, length? })` | The same, measured by your own `length` function, for example in tokens. |
 | `extractJson(str)` | Parse the first valid JSON object or array in a text; return `null` when there is none. |
 | `truncateWords(str, maxWords, suffix?)` | Limit text by word count and append a suffix only when truncated. |
-| `extractCodeBlocks(str)` | Extract fenced Markdown code blocks as `{ language, code }` objects. |
+| `extractCodeBlocks(str)` | Extract fenced Markdown code blocks as `{ language, code }` objects. Each code line loses up to the opening fence's indentation. |
 | `removeCodeBlocks(str)` | Remove fenced Markdown code blocks from prose. |
 | `safeJsonParse(str, fallback?)` | Parse JSON without throwing; return `fallback` or `null` on failure. |
 
