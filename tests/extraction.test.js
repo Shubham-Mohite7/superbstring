@@ -17,6 +17,16 @@ test("extractNumber keeps digits and spaces only", () => {
   assert.equal(superbString.extractNumber(""), "");
 });
 
+test("extractUrls preserves mixed-case schemes in text and adjacent Markdown links", () => {
+  const urls = ["Https://example.com", "HTTPS://EXAMPLE.COM/A"];
+  assert.deepEqual(superbString.extractUrls("Open Https://example.com or HTTPS://EXAMPLE.COM/A"), urls);
+  assert.deepEqual(superbString.extractUrls("[Https://example.com](HTTPS://EXAMPLE.COM/A)"), urls);
+  assert.deepEqual(superbString.extractUrls("[a](HTtp://a.test)[b](hTTps://b.test)"), [
+    "HTtp://a.test",
+    "hTTps://b.test",
+  ]);
+});
+
 test("extractUrls returns http and https URLs without trailing punctuation", () => {
   assert.deepEqual(superbString.extractUrls("See https://example.com, then http://a.test/path?q=1."), [
     "https://example.com",
