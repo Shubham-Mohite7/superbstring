@@ -177,6 +177,8 @@ safeJsonParse('{"answer":"yes"}', {}); // { answer: "yes" }
 safeJsonParse("not json", {}); // {}
 ```
 
+Paired backtick runs of equal length on the same line are treated as inline code, not opening fences. Unpaired runs of at least three backticks can still open a fence mid-line.
+
 ### Case Conversion
 
 Convert user input, headings, labels, filenames, and keys into predictable case formats.

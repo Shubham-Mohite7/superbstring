@@ -8,6 +8,8 @@ This project follows the spirit of [Keep a Changelog](https://keepachangelog.com
 
 ### Fixed
 
+- `extractCodeBlocks` and `removeCodeBlocks` ignore paired inline backtick runs when looking for an opening fence, preserving the following prose and code blocks.
+
 - `extractUrls` stops at the first unmatched `)` in Markdown links while keeping balanced parentheses inside URLs and continuing to extract any URL that follows.
 
 ### Changed

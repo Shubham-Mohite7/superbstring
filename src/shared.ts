@@ -21,9 +21,40 @@ export type ScannedCodeBlock = CodeBlock & {
   end: number;
 };
 
+// Pair inline backtick runs before considering the final run as a fence.
+// Precomputed next matches keep lines with many unmatched runs linear.
+const findOpeningFence = (line: string) => {
+  const runs: { start: number; length: number; next: number }[] = [];
+  const previous = new Map<number, number>();
+  for (let i = 0; i < line.length;) {
+    if (line[i] !== "`") {
+      i++;
+      continue;
+    }
+    const start = i;
+    while (i < line.length && line[i] === "`") i++;
+    const length = i - start;
+    const prior = previous.get(length);
+    if (prior !== undefined) runs[prior].next = runs.length;
+    previous.set(length, runs.length);
+    runs.push({ start, length, next: -1 });
+  }
+  for (let i = 0; i < runs.length;) {
+    const run = runs[i];
+    if (run.next !== -1) {
+      i = run.next + 1;
+    } else {
+      if (i === runs.length - 1 && run.length >= 3 && !line.slice(run.start + run.length).includes("\r")) {
+        return run;
+      }
+      i++;
+    }
+  }
+  return null;
+};
+
 export const scanCodeBlockFences = (str: string): ScannedCodeBlock[] => {
   const blocks: ScannedCodeBlock[] = [];
-  const openFenceRegex = /(?:^|[^`])(`{3,})([^\r\n`]*)$/;
   const closeFenceRegex = /(?:^|[^`])(`{3,})[ \t]*$/;
 
   let openFence: { start: number; fenceLen: number; language: string; contentStart: number } | null = null;
@@ -38,13 +69,12 @@ export const scanCodeBlockFences = (str: string): ScannedCodeBlock[] => {
     const nextLineStart = hasNewline ? nl + 1 : str.length + 1;
 
     if (!openFence) {
-      const openMatch = openFenceRegex.exec(line);
-      if (openMatch && hasNewline) {
-        const ticksOffset = openMatch.index + (openMatch[0].length - openMatch[1].length - openMatch[2].length);
+      const opening = hasNewline ? findOpeningFence(line) : null;
+      if (opening) {
         openFence = {
-          start: lineStart + ticksOffset,
-          fenceLen: openMatch[1].length,
-          language: openMatch[2].trim(),
+          start: lineStart + opening.start,
+          fenceLen: opening.length,
+          language: line.slice(opening.start + opening.length).trim(),
           contentStart: nextLineStart,
         };
       }
