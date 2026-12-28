@@ -312,7 +312,7 @@ sentenceCount("One. Two! Three?"); // 3
 
 | Function | Description |
 | --- | --- |
-| `extractUrls(str)` | Extract HTTP and HTTPS URLs. |
+| `extractUrls(str)` | Extract HTTP and HTTPS URLs in any scheme case, preserving their spelling. |
 | `extractEmails(str)` | Extract email-looking addresses. |
 | `extractCodeBlocks(str)` | Extract triple-backtick fenced Markdown code blocks. |
 | `extractText(str)` | Keep letters and spaces only. |

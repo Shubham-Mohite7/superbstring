@@ -49,7 +49,7 @@ const findUrlEnd = (str: string, start: number, limit: number, insideLink: boole
     } else if (
       ch === "]" &&
       str[i + 1] === "(" &&
-      (str.startsWith("http://", i + 2) || str.startsWith("https://", i + 2))
+      /^https?:\/\//i.test(str.slice(i + 2, i + 10))
     ) {
       return { end: i, resumeAt: i + 2 };
     }
@@ -65,7 +65,7 @@ const findUrlEnd = (str: string, start: number, limit: number, insideLink: boole
  */
 export const extractUrls = (str: string) => {
   const urls: string[] = [];
-  const urlStart = /https?:\/\/[^\s<>"']/g;
+  const urlStart = /https?:\/\/[^\s<>"']/gi;
   const urlBreak = /[\s<>"']/g;
   let limit = 0;
   let match: RegExpExecArray | null;

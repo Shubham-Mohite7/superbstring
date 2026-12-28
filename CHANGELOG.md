@@ -6,6 +6,10 @@ This project follows the spirit of [Keep a Changelog](https://keepachangelog.com
 
 ## [Unreleased]
 
+### Fixed
+
+- `extractUrls` recognizes mixed-case HTTP and HTTPS schemes and preserves the original URL text.
+
 ## [2.7.6]
 
 ### Changed
