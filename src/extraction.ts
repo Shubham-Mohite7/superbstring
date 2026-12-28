@@ -34,30 +34,27 @@ const trimTrailingUrlPunctuation = (url: string) => {
   return url.slice(0, end);
 };
 
-const findUnmatchedCloseParen = (text: string, start: number, end: number): number => {
+// Finds where a URL ends inside unbroken text: at the ")" that closes its own
+// Markdown link, or at the "](" of the next link, whichever comes first.
+// Stopping there means the text after it is read only once.
+const findUrlEnd = (str: string, start: number, limit: number, insideLink: boolean) => {
   let depth = 0;
-  for (let i = start; i < end; i++) {
-    const ch = text[i];
-    if (ch === "(") depth++;
-    else if (ch === ")") {
-      if (depth === 0) return i;
+  for (let i = start; i < limit; i++) {
+    const ch = str[i];
+    if (ch === "(") {
+      depth++;
+    } else if (ch === ")") {
+      if (depth === 0 && insideLink) return { end: i, resumeAt: i + 1 };
       depth--;
+    } else if (
+      ch === "]" &&
+      str[i + 1] === "(" &&
+      (str.startsWith("http://", i + 2) || str.startsWith("https://", i + 2))
+    ) {
+      return { end: i, resumeAt: i + 2 };
     }
   }
-  return -1;
-};
-
-const findNextMarkdownLinkUrl = (text: string, limit: number): number => {
-  let searchFrom = 0;
-  while (searchFrom < limit) {
-    const sep = text.indexOf("](", searchFrom);
-    if (sep === -1 || sep >= limit) return -1;
-    if (text.startsWith("http://", sep + 2) || text.startsWith("https://", sep + 2)) {
-      return sep;
-    }
-    searchFrom = sep + 2;
-  }
-  return -1;
+  return { end: limit, resumeAt: limit };
 };
 
 /**
@@ -68,34 +65,22 @@ const findNextMarkdownLinkUrl = (text: string, limit: number): number => {
  */
 export const extractUrls = (str: string) => {
   const urls: string[] = [];
-  const pattern = /https?:\/\/[^\s<>"']+/g;
+  const urlStart = /https?:\/\/[^\s<>"']/g;
+  const urlBreak = /[\s<>"']/g;
+  let limit = 0;
   let match: RegExpExecArray | null;
-  while ((match = pattern.exec(str)) !== null) {
-    const raw = match[0];
-    const startsAfterMarkdownOpen =
-      match.index >= 2 && str[match.index - 2] === "]" && str[match.index - 1] === "(";
-
-    let end = raw.length;
-    let resumeAt = -1;
-
-    if (startsAfterMarkdownOpen) {
-      const close = findUnmatchedCloseParen(raw, 0, raw.length);
-      if (close !== -1) {
-        end = close;
-        resumeAt = match.index + close + 1;
-      }
+  while ((match = urlStart.exec(str)) !== null) {
+    const start = match.index;
+    // Adjacent links share one unbroken stretch of text, so find its end once.
+    if (start >= limit) {
+      urlBreak.lastIndex = start;
+      limit = urlBreak.exec(str)?.index ?? str.length;
     }
 
-    const nextLink = findNextMarkdownLinkUrl(raw, end);
-    if (nextLink !== -1) {
-      end = nextLink;
-      resumeAt = match.index + nextLink + 2;
-    }
-
-    urls.push(trimTrailingUrlPunctuation(raw.slice(0, end)));
-    if (resumeAt !== -1) {
-      pattern.lastIndex = resumeAt;
-    }
+    const insideLink = str[start - 2] === "]" && str[start - 1] === "(";
+    const { end, resumeAt } = findUrlEnd(str, start, limit, insideLink);
+    urls.push(trimTrailingUrlPunctuation(str.slice(start, end)));
+    urlStart.lastIndex = resumeAt;
   }
   return urls;
 };

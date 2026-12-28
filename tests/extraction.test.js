@@ -61,7 +61,7 @@ test("extractUrls returns http and https URLs without trailing punctuation", () 
   assert.deepEqual(superbString.extractUrls("no url"), []);
 });
 
-test("extractUrls stays fast on long runs of punctuation and closing parentheses", () => {
+test("extractUrls stays fast on long runs of punctuation and many adjacent links", () => {
   const dotInput = "http://a" + ".".repeat(40000) + "x";
   const parenInput = "http://a" + ")".repeat(40000) + "x";
   const bracketInput = "http://a" + "]".repeat(40000) + "x";
@@ -72,6 +72,9 @@ test("extractUrls stays fast on long runs of punctuation and closing parentheses
   const trailingStarInput = "https://example.com" + "*".repeat(40000);
   const mdBalancedInput = "[x](https://example.com/" + "(".repeat(20000) + ")".repeat(20000) + ")tail";
   const mdExpected = "https://example.com/" + "(".repeat(20000) + ")".repeat(20000);
+  const adjacentLinks = "[a](https://a.com),".repeat(20000);
+  const adjacentUnclosedLinks = "[a](https://a.com/(,".repeat(20000);
+  const unclosedExpected = [...Array(19999).fill("https://a.com/(,[a"), "https://a.com/("];
 
   for (const [input, expected] of [
     [dotInput, [dotInput]],
@@ -83,6 +86,8 @@ test("extractUrls stays fast on long runs of punctuation and closing parentheses
     [trailingBracketInput, ["https://example.com"]],
     [trailingStarInput, ["https://example.com"]],
     [mdBalancedInput, [mdExpected]],
+    [adjacentLinks, Array(20000).fill("https://a.com")],
+    [adjacentUnclosedLinks, unclosedExpected],
   ]) {
     const startedAt = Date.now();
     assert.deepEqual(superbString.extractUrls(input), expected);
