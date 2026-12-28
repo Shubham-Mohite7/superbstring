@@ -6,12 +6,6 @@ This project follows the spirit of [Keep a Changelog](https://keepachangelog.com
 
 ## [Unreleased]
 
-### Fixed
-
-- `extractCodeBlocks` and `removeCodeBlocks` ignore paired inline backtick runs when looking for an opening fence, preserving the following prose and code blocks.
-
-- `extractUrls` stops at the first unmatched `)` in Markdown links while keeping balanced parentheses inside URLs and continuing to extract any URL that follows.
-
 ### Changed
 
 - The source is split into modules by category. The exported functions and types, and their behavior, are unchanged. With `require`, the exports are now read-only, as they already were with `import`, so a test spy cannot replace them on the module object.
@@ -21,6 +15,8 @@ This project follows the spirit of [Keep a Changelog](https://keepachangelog.com
 - `removeExtraSpaces` preserves a space before a period directly followed by a letter or digit.
 - `extractCodeBlocks` removes the surrounding list indentation from fenced code and preserves deeper indentation. Spaces before a closing fence no longer appear as an extra line.
 - `stripHtml` now separates text around `<title>`, `<legend>`, `<caption>`, `<dialog>`, `<hgroup>`, `<menu>`, and `<optgroup>` with a newline.
+- `extractUrls` stops at the first unmatched `)` in Markdown links while keeping balanced parentheses inside URLs and continuing to extract any URL that follows. It stays fast on text with many adjacent links.
+- `extractCodeBlocks` and `removeCodeBlocks` ignore paired inline backtick runs when looking for an opening fence, preserving the following prose and code blocks.
 
 ## [2.7.5]
 
